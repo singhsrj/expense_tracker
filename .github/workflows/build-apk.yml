@@ -1,0 +1,57 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Scaffold native Android project and drop in our Dart code
+        run: |
+          set -e
+          flutter create --platforms=android --org com.localexpense --project-name expense_tracker build_scaffold
+          rm -rf build_scaffold/lib
+          cp -r app/lib build_scaffold/lib
+          cp app/pubspec.yaml build_scaffold/pubspec.yaml
+          sed -i 's/android:label="[^"]*"/android:label="Expense Tracker"/' \
+            build_scaffold/android/app/src/main/AndroidManifest.xml
+          shopt -s dotglob
+          mv build_scaffold/* .
+          rm -rf build_scaffold
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK as build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: expense-tracker-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish/update a downloadable release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest build
+          body: Automatically built from the latest push to main.
+          prerelease: true
+          files: build/app/outputs/flutter-apk/app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

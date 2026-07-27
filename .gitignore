@@ -1,0 +1,15 @@
+android/
+ios/
+linux/
+macos/
+windows/
+web/
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+.packages
+*.iml
+.idea/
+pubspec.lock
